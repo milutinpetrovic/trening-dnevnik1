@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0d12">
+<title>Trening dnevnik</title>
+<style>
+  :root{
+    --bg:#0b0d12; --card:#151924; --card2:#1c2230; --line:#262d3d;
+    --txt:#eef2f8; --mut:#8b93a7; --acc:#3b82f6; --acc2:#60a5fa;
+    --ok:#22c55e; --warn:#f59e0b; --push:#ef4444; --pull:#8b5cf6; --walk:#14b8a6;
+    --sat:env(safe-area-inset-top); --sab:env(safe-area-inset-bottom);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+    font-size:16px; line-height:1.4; overflow:hidden; position:fixed; width:100%;
+  }
+  #app{display:flex;flex-direction:column;height:100%}
+  header{padding:calc(var(--sat) + 10px) 16px 10px; background:var(--bg); border-bottom:1px solid var(--line); flex:0 0 auto;}
+  header h1{font-size:19px;font-weight:700;letter-spacing:-.02em}
+  header .sub{font-size:12.5px;color:var(--mut);margin-top:2px}
+  main{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 20px}
+  nav{flex:0 0 auto; display:flex; background:#10141d; border-top:1px solid var(--line); padding:6px 2px calc(var(--sab) + 6px);}
+  nav button{flex:1; background:none;border:none;color:var(--mut); font-size:10px; font-weight:600; display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 1px;border-radius:12px;}
+  nav button.on{color:var(--acc2)}
+  nav button .ic{font-size:20px;line-height:1}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .muted{color:var(--mut);font-size:13px}
+  h2{font-size:15px;font-weight:700;margin-bottom:10px;letter-spacing:-.01em}
+  .daybtn{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:16px;padding:15px 16px;margin-bottom:11px;display:flex;align-items:center;gap:13px;}
+  .daybtn:active{background:var(--card2)}
+  .daybtn .dot{width:11px;height:11px;border-radius:50%;flex:0 0 auto}
+  .daybtn .t{flex:1}
+  .daybtn .t b{font-size:16.5px;font-weight:700}
+  .daybtn .t div{font-size:12px;color:var(--mut);margin-top:3px}
+  .daybtn .arr{color:var(--mut);font-size:19px}
+  .exwrap{margin-bottom:11px}
+  .exhead{display:flex;align-items:flex-start;gap:10px;margin-bottom:9px}
+  .exhead .nm{flex:1}
+  .exhead .nm b{font-size:15.5px;font-weight:700;display:block;letter-spacing:-.01em}
+  .exhead .nm .mu{font-size:11.5px;color:var(--mut);margin-top:1px}
+  .exhead .tg{font-size:11px;color:var(--mut);background:var(--card2);padding:3px 8px;border-radius:8px;white-space:nowrap}
+  .last{font-size:11.5px;color:var(--acc2);margin-bottom:8px;background:rgba(59,130,246,.09);padding:5px 9px;border-radius:9px}
+  .setrow{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+  .setrow .no{width:22px;height:34px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut);font-weight:700}
+  .inp{flex:1;min-width:0;display:flex;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:0 8px;height:40px}
+  .inp input{width:100%;background:none;border:none;color:var(--txt);font-size:16px;font-weight:600;text-align:center;outline:none}
+  .inp span{font-size:11px;color:var(--mut);padding-left:3px}
+  .chk{width:40px;height:40px;flex:0 0 auto;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--mut);font-size:18px}
+  .chk.done{background:var(--ok);border-color:var(--ok);color:#06240f}
+  .rm{width:34px;height:40px;flex:0 0 auto;border:none;background:none;color:#5c6578;font-size:19px}
+  .addset{width:100%;border:1px dashed var(--line);background:none;color:var(--acc2);border-radius:10px;padding:9px;font-size:13px;font-weight:600;margin-top:2px}
+  .btn{display:block;width:100%;border:none;border-radius:14px;padding:15px;font-size:16px;font-weight:700;color:#fff;background:var(--acc)}
+  .btn:active{opacity:.85}
+  .btn.ok{background:var(--ok);color:#06240f}
+  .btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+  .btn.danger{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+  .btn.sm{padding:11px;font-size:14px;border-radius:12px}
+  textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:11px;font-size:14px;font-family:inherit;resize:none;outline:none}
+  .hsess{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px}
+  .hsess .hr{display:flex;align-items:center;gap:9px}
+  .hsess .hr .d{flex:1}
+  .hsess .hr .d b{font-size:15px;font-weight:700}
+  .hsess .hr .d div{font-size:12px;color:var(--mut);margin-top:2px}
+  .hsess .det{margin-top:11px;padding-top:11px;border-top:1px solid var(--line);display:none}
+  .hsess.open .det{display:block}
+  .hsess .exline{font-size:13.5px;margin-bottom:5px}
+  .hsess .exline b{font-weight:600}
+  .hsess .exline .s{color:var(--mut)}
+  .hsess .note{font-size:12.5px;color:var(--warn);margin-top:9px;font-style:italic}
+  select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px;font-size:15px;outline:none;-webkit-appearance:none;margin-bottom:14px}
+  input[type=date],input[type=number]{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:11px;font-size:16px;outline:none;-webkit-appearance:none}
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px;font-weight:600}
+  .row2{display:flex;gap:9px}
+  .row2 .field{flex:1}
+  .prog .pr{display:flex;align-items:center;gap:9px;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .prog .pr .pd{width:74px;color:var(--mut);font-size:12px}
+  .prog .pr .bar{flex:1;height:8px;background:var(--card2);border-radius:999px;overflow:hidden}
+  .prog .pr .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:999px}
+  .prog .pr .pw{width:66px;text-align:right;font-weight:700;font-size:13px}
+  .empty{text-align:center;color:var(--mut);font-size:14px;padding:38px 20px}
+  .empty .big{font-size:40px;margin-bottom:10px}
+  .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .kv:last-child{border:none}
+  .kv .mut{color:var(--mut)}
+  .banner{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3);color:#fcd34d;border-radius:12px;padding:11px 13px;font-size:12.5px;margin-bottom:14px;line-height:1.5}
+  .info{background:rgba(20,184,166,.1);border:1px solid rgba(20,184,166,.28);color:#5eead4;border-radius:12px;padding:11px 13px;font-size:12.5px;margin-bottom:14px;line-height:1.5}
+  .hid{display:none}
+  .seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:14px}
+  .seg button{flex:1;background:none;border:none;color:var(--mut);font-size:13px;font-weight:600;padding:9px 4px;border-radius:9px}
+  .seg button.on{background:var(--acc);color:#fff}
+  .macros{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+  .mb{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--txt)}
+  .mb.k{background:rgba(59,130,246,.16);color:#93c5fd}
+  .mb.p{background:rgba(34,197,94,.16);color:#86efac}
+  .mb.c{background:rgba(245,158,11,.16);color:#fcd34d}
+  .mb.f{background:rgba(239,68,68,.16);color:#fca5a5}
+  .rec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:11px}
+  .rec .rh{display:flex;align-items:flex-start;gap:9px}
+  .rec .rh .rn{flex:1}
+  .rec .rh .rn b{font-size:15.5px;font-weight:700;display:block}
+  .rec .rh .rn .tag{font-size:11px;color:var(--mut);margin-top:2px}
+  .rec .star{background:none;border:none;font-size:20px;padding:0 2px;line-height:1}
+  .rec .det{display:none;margin-top:11px;padding-top:11px;border-top:1px solid var(--line)}
+  .rec.open .det{display:block}
+  .rec .det ul{list-style:none;margin:0 0 10px}
+  .rec .det li{font-size:13.5px;padding:4px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}
+  .rec .det li span{color:var(--mut);white-space:nowrap}
+  .rec .det .st{font-size:13px;color:var(--mut);line-height:1.6}
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 78px);background:#222a3a;color:#fff;padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;border:1px solid var(--line)}
+  .toast.show{opacity:1}
+  .backlink{background:none;border:none;color:var(--acc2);font-size:14px;font-weight:600;padding:0 0 12px;display:flex;align-items:center;gap:5px}
+  .big2{font-size:30px;font-weight:800;letter-spacing:-.02em}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1 id="hTitle">Trening</h1><div class="sub" id="hSub"></div></header>
+  <main id="main"></main>
+  <nav>
+    <button data-tab="train" class="on"><span class="ic">🏋️</span>Trening</button>
+    <button data-tab="walk"><span class="ic">🚶</span>Hodanje</button>
+    <button data-tab="recipe"><span class="ic">🍽️</span>Recepti</button>
+    <button data-tab="hist"><span class="ic">📖</span>Dnevnik</button>
+    <button data-tab="set"><span class="ic">⚙️</span>Podaci</button>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ---------- PROGRAM ---------- */
+const PROGRAM = {
+  "push-a":{name:"Push A",type:"push",groups:"Grudi · Ramena · Triceps · Kvadriceps",ex:[
+    {n:"Incline Chest Press",m:"Grudi",s:3},
+    {n:"Pec Deck",m:"Grudi",s:2},
+    {n:"Shoulder Press",m:"Ramena",s:3},
+    {n:"Bočno podizanje (bučice)",m:"Ramena – bočno",s:3},
+    {n:"Triceps pushdown (sajla)",m:"Triceps",s:3},
+    {n:"Triceps ekstenzija iznad glave (sajla)",m:"Triceps",s:2},
+    {n:"Leg Press",m:"Kvadriceps",s:3},
+    {n:"Leg Extension",m:"Kvadriceps",s:2},
+    {n:"Trbušnjaci",m:"Trbuh",s:2,opt:true},
+  ]},
+  "pull-a":{name:"Pull A",type:"pull",groups:"Leđa · Zadnje rame · Biceps · Zadnja loža",ex:[
+    {n:"Pulldown",m:"Leđa (širina)",s:3},
+    {n:"Low Row",m:"Leđa (sredina)",s:3},
+    {n:"Zadnje rame – face pull (sajla)",m:"Zadnje rame",s:2},
+    {n:"Scott pregib",m:"Biceps",s:3},
+    {n:"Leg Curl",m:"Zadnja loža",s:3},
+    {n:"Hiperekstenzija",m:"Donja leđa / gluteus",s:2},
+    {n:"Trbušnjaci",m:"Trbuh",s:2,opt:true},
+  ]},
+  "push-b":{name:"Push B",type:"push",groups:"Grudi · Ramena · Triceps · Kvadriceps",ex:[
+    {n:"Ravni potisak (klupa/šipka)",m:"Grudi",s:3},
+    {n:"Chest Press (mašina)",m:"Grudi",s:2},
+    {n:"Shoulder Press",m:"Ramena",s:2},
+    {n:"Bočno podizanje (bučice)",m:"Ramena – bočno",s:3},
+    {n:"Propadanja (dips)",m:"Triceps",s:3},
+    {n:"Leg Press",m:"Kvadriceps",s:3},
+    {n:"Leg Extension",m:"Kvadriceps",s:2},
+    {n:"Potkolenica (listovi)",m:"Listovi",s:2,opt:true},
+  ]},
+  "pull-b":{name:"Pull B",type:"pull",groups:"Leđa · Zadnje rame · Biceps · Zadnja loža",ex:[
+    {n:"Zgibovi / Pulldown",m:"Leđa (širina)",s:3},
+    {n:"Veslanje (sajla/vazduh)",m:"Leđa (sredina)",s:3},
+    {n:"Zadnje rame (sajla)",m:"Zadnje rame",s:2},
+    {n:"Biceps pregib (bučice)",m:"Biceps",s:3},
+    {n:"Leg Curl",m:"Zadnja loža",s:3},
+    {n:"Rumunsko mrtvo (bučice)",m:"Zadnja loža / gluteus",s:3},
+    {n:"Potkolenica (listovi)",m:"Listovi",s:2,opt:true},
+  ]},
+};
+const DAY_ORDER=["push-a","pull-a","push-b","pull-b"];
+
+/* ---------- RECEPTI (cilj ~2200 kcal/dan, visok protein; sirove težine) ---------- */
+const RECIPES=[
+  {id:"r1",name:"Kajgana sa vratinom + pahuljice",meal:"Doručak",kcal:680,p:41,c:61,f:31,
+   ing:[["Jaja","3 kom"],["Dimljena vratina / pršuta","40 g"],["Kukuruzne pahuljice","60 g"],["Mleko","200 ml"]],
+   st:"Ispeci kajganu od jaja i isečene vratine na malo masnoće. Pahuljice prelij mlekom sa strane. Ovo je carb-teži doručak koji ti daje gorivo za trening uveče."},
+  {id:"r2",name:"Ovsena kaša + jaja",meal:"Doručak",kcal:560,p:34,c:58,f:20,
+   ing:[["Ovsene pahuljice","80 g"],["Mleko","250 ml"],["Jaja (uz kašu)","2 kom"]],
+   st:"Skuvaj ovas u mleku 3–4 min. Jaja skuvaj ili na oko uz kašu. Brz doručak, lako za pripremu unapred."},
+  {id:"r3",name:"Piletina + pirinač + kupus salata",meal:"Ručak/Večera",prep:true,kcal:730,p:70,c:78,f:15,
+   ing:[["Pileće grudi","180 g"],["Pirinač","90 g"],["Kupus salata","po želji"],["Maslinovo ulje (salata)","10 g"]],
+   st:"Spremi duplu količinu i podeli na ručak i večeru (meal prep). Grudi na tiganju/rerni, pirinač skuvaj, kupus začini malo ulja i sirćeta. Glavni dan za protein."},
+  {id:"r4",name:"Ćevapi/mleveno + pomfrit iz rerne + kupus",meal:"Ručak/Večera",prep:true,kcal:700,p:42,c:40,f:38,
+   ing:[["Mleveno juneće / ćevapi","200 g"],["Smrznuti pomfrit (rerna)","150 g"],["Kupus salata","po želji"]],
+   st:"Pomfrit u rerni bez dodatnog ulja. Mleveno ispeci. Masniji obrok — drži ga 1–2× nedeljno, ne svaki dan, zbog ukupnih masti."},
+  {id:"r5",name:"Durum testenina bolonjeze",meal:"Ručak/Večera",prep:true,kcal:640,p:44,c:72,f:17,
+   ing:[["Durum testenina","100 g"],["Mleveno juneće","150 g"],["Pelat / paradajz","150 g"]],
+   st:"Napravi sos od mlevenog i paradajza, skuvaj testeninu al dente. Odlično se čuva u frižideru 2–3 dana."},
+  {id:"r6",name:"Tuna/sardina kus-kus",meal:"Ručak/Večera",prep:true,kcal:560,p:42,c:62,f:12,
+   ing:[["Kus-kus","90 g"],["Tuna ili sardina (konzerva, ocеđena)","1 kom"],["Povrće po želji","—"]],
+   st:"Kus-kus prelij vrelom vodom 5 min. Umešaj ribu i povrće. Masne ribe (sardina) su plus za srce — drži ih u rotaciji."},
+  {id:"r7",name:"Tortilja rolnice sa piletinom",meal:"Ručak/Večera",prep:false,kcal:620,p:52,c:52,f:20,
+   ing:[["Tortilje","2 kom"],["Pileće grudi","150 g"],["Feta (Olympus)","40 g"],["Kupus / zelena salata","po želji"]],
+   st:"Ispeci piletinu, umotaj sa fetom i salatom u tortilje. Lako za poneti na posao."},
+  {id:"r8",name:"Mladi sir + vratina (užina)",meal:"Užina",kcal:300,p:28,c:6,f:18,
+   ing:[["Mladi sir","150 g"],["Dimljena vratina / pršuta","40 g"]],
+   st:"Brza proteinnska užina bez kuvanja. Dobra između obroka kad ti fali protein do cilja."},
+  {id:"r9",name:"Slatki krompir + jaja",meal:"Doručak",kcal:470,p:22,c:52,f:18,
+   ing:[["Slatki krompir","250 g"],["Jaja","3 kom"]],
+   st:"Slatki krompir iseci i ispeci u rerni, uz kajganu. Dobra varijanta kad hoćeš kvalitetnije ugljene hidrate ujutru."},
+  {id:"r10",name:"Omlet sa fetom u tortilji",meal:"Doručak",kcal:430,p:28,c:24,f:24,
+   ing:[["Jaja","3 kom"],["Feta (Olympus)","40 g"],["Tortilja","1 kom"]],
+   st:"Napravi omlet sa izmrvljenom fetom, umotaj u zagrejanu tortilju. Brz i sit doručak."},
+  {id:"r11",name:"Kukuruzne pahuljice + mleko + jaja",meal:"Doručak",kcal:520,p:30,c:56,f:20,
+   ing:[["Kukuruzne pahuljice","60 g"],["Mleko","250 ml"],["Jaja","3 kom"]],
+   st:"Pahuljice sa mlekom, jaja skuvana ili na oko sa strane. Dobar carb doručak pre dana sa treningom."},
+  {id:"r12",name:"Piletina + slatki krompir + salata",meal:"Ručak/Večera",prep:true,kcal:560,p:64,c:52,f:10,
+   ing:[["Pileće grudi","180 g"],["Slatki krompir","250 g"],["Zelena salata","po želji"]],
+   st:"Slatki krompir u rerni, grudi na tiganju. Čist, posan obrok sa puno proteina — idealan za dane kad želiš manje masti."},
+  {id:"r13",name:"Juneći gulaš + pirinač",meal:"Ručak/Večera",prep:true,kcal:700,p:56,c:70,f:16,
+   ing:[["Junetina (za dinstanje)","200 g"],["Pirinač","90 g"],["Crni luk + paprika","po želji"]],
+   st:"Dinstaj junetinu sa lukom i paprikom dok ne omekša, posluži uz pirinač. Odlično se kuva u većoj šerpi za nekoliko obroka."},
+  {id:"r14",name:"Svinjska vratina + krompir + kupus",meal:"Ručak/Večera",prep:true,kcal:660,p:50,c:46,f:30,
+   ing:[["Svinjska vratina","200 g"],["Krompir","250 g"],["Kupus salata","po želji"]],
+   st:"Pečeno u rerni zajedno. Masniji obrok — drži ga povremeno, ne svaki dan."},
+  {id:"r15",name:"Piletina + durum + paradajz",meal:"Ručak/Večera",prep:true,kcal:620,p:58,c:74,f:8,
+   ing:[["Pileće grudi","160 g"],["Durum testenina","100 g"],["Pelat / paradajz","150 g"]],
+   st:"Isečena piletina u paradajz sosu, preko durum testenine. Vrlo malo masti, puno proteina i UH."},
+  {id:"r16",name:"Ćufte u paradajz sosu + pirinač",meal:"Ručak/Večera",prep:true,kcal:700,p:48,c:66,f:24,
+   ing:[["Mleveno juneće","200 g"],["Pirinač","80 g"],["Pelat","150 g"],["Jaje (za ćufte)","1 kom"]],
+   st:"Umešaj ćufte, kuvaj u paradajz sosu, posluži uz pirinač. Jako dobro za meal prep."},
+  {id:"r17",name:"Tuna durum pasta",meal:"Ručak/Večera",prep:true,kcal:560,p:40,c:70,f:12,
+   ing:[["Durum testenina","100 g"],["Tuna (konzerva, oceđena)","1 kom"],["Maslinovo ulje","8 g"]],
+   st:"Skuvaj testeninu, umešaj tunu, malo ulja i belog luka. Gotovo za 10 min."},
+  {id:"r18",name:"Pljeskavica + lepinja + kupus",meal:"Ručak/Večera",kcal:780,p:46,c:58,f:38,
+   ing:[["Mleveno meso","200 g"],["Lepinja","1 kom"],["Kupus salata","po želji"]],
+   st:"Slobodniji obrok za vikend ili dan sa treningom. Drži ga ~1× nedeljno zbog ukupnih masti."},
+  {id:"r19",name:"Tortilja sa pršutom i sirom",meal:"Užina",kcal:330,p:22,c:22,f:16,
+   ing:[["Tortilja","1 kom"],["Pršuta / vratina","40 g"],["Mladi sir","30 g"]],
+   st:"Brza užina bez kuvanja kad ti fali protein do dnevnog cilja."},
+  {id:"r20",name:"Sardine na tortilji",meal:"Užina",kcal:320,p:24,c:20,f:16,
+   ing:[["Tortilja","1 kom"],["Sardine (konzerva, oceđene)","1 kom"]],
+   st:"Masne ribe su plus za srce i sitost. Dobra popodnevna užina."},
+  {id:"r21",name:"Tvrdo kuvana jaja",meal:"Užina",kcal:210,p:18,c:1,f:15,
+   ing:[["Jaja","3 kom"]],
+   st:"Skuvaj unapred i drži u frižideru — najbrža proteinska užina."},
+  {id:"r22",name:"Kus-kus činija sa fetom",meal:"Užina",kcal:380,p:16,c:42,f:16,
+   ing:[["Kus-kus","60 g"],["Feta (Olympus)","50 g"],["Povrće","po želji"]],
+   st:"Kus-kus prelij vrelom vodom, umešaj fetu i povrće. Lagana ali sita užina."},
+];
+const MEALS=["Sve","Doručak","Ručak/Večera","Užina"];
+
+/* ---------- STORAGE ---------- */
+const KEY="trening_v1";
+let DB={sessions:[],walks:[],fav:[]};
+let MEM=false;
+function load(){
+  try{const r=localStorage.getItem(KEY); if(r) DB=JSON.parse(r);}
+  catch(e){MEM=true;}
+  if(!DB) DB={};
+  if(!DB.sessions) DB.sessions=[];
+  if(!DB.walks) DB.walks=[];
+  if(!DB.fav) DB.fav=[];
+}
+function save(){
+  if(MEM) return;
+  try{localStorage.setItem(KEY,JSON.stringify(DB));}
+  catch(e){MEM=true; toast("Čuvanje nije uspelo – izvezi podatke");}
+}
+load();
+
+/* ---------- HELPERS ---------- */
+const $=s=>document.querySelector(s);
+const main=$("#main"), hTitle=$("#hTitle"), hSub=$("#hSub");
+let TAB="train", VIEW=null, active=null, histSub="log", recFilter="Sve";
+function esc(s){return(""+(s==null?"":s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+let toastT;
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),1900);}
+function fmtDate(iso){const d=new Date(iso);const dn=["ned","pon","uto","sre","čet","pet","sub"][d.getDay()];return dn+" "+d.getDate()+"."+(d.getMonth()+1)+". "+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);}
+function fmtDay(iso){const d=new Date(iso);const dn=["ned","pon","uto","sre","čet","pet","sub"][d.getDay()];return dn+" "+d.getDate()+"."+(d.getMonth()+1)+".";}
+function todayISO(){const d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+function lastSession(dayKey){for(let i=DB.sessions.length-1;i>=0;i--) if(DB.sessions[i].day===dayKey) return DB.sessions[i];return null;}
+function lastExercise(dayKey,name){const s=lastSession(dayKey); if(!s) return null; return s.ex.find(e=>e.n===name)||null;}
+
+/* ---------- ROUTER ---------- */
+function render(){
+  if(TAB==="train"){ active? renderLog() : renderDayPicker(); }
+  else if(TAB==="walk") renderWalk();
+  else if(TAB==="recipe") renderRecipes();
+  else if(TAB==="hist"){ histSub==="prog"? renderProg() : renderHist(); }
+  else renderSettings();
+}
+
+/* ---------- TRAIN ---------- */
+function renderDayPicker(){
+  hTitle.textContent="Trening"; hSub.textContent="Izaberi dan — svaka grupa 2× nedeljno";
+  let h="";
+  if(DB.draft){
+    const d2=DB.draft;
+    h+=`<button class="daybtn" style="border-color:var(--acc);background:rgba(59,130,246,.1)" onclick="resumeDraft()">
+      <span class="dot" style="background:var(--acc2)"></span>
+      <span class="t"><b>▶ Nastavi: ${esc(d2.dayName)}</b><div>Trening u toku · započet ${fmtDate(d2.date)}</div></span>
+      <span class="arr">›</span></button>
+      <button class="btn danger sm" onclick="discardDraft()" style="margin:-3px 0 15px">Odbaci započeti trening</button>`;
+  }
+  DAY_ORDER.forEach(k=>{
+    const d=PROGRAM[k], last=lastSession(k);
+    const col=d.type==="push"?"var(--push)":"var(--pull)";
+    h+=`<button class="daybtn" onclick="startDay('${k}')">
+      <span class="dot" style="background:${col}"></span>
+      <span class="t"><b>${d.name}</b><div>${esc(d.groups)}</div>
+      <div style="color:var(--acc2);margin-top:4px">${last?"Poslednji put: "+fmtDate(last.date):"Još nije rađen"}</div></span>
+      <span class="arr">›</span></button>`;
+  });
+  h+=`<div class="muted" style="margin-top:6px;line-height:1.6">Posle tegova: ~30 min hodanje na traci (zabeleži u „Hodanje"). Redosled u nedelji: Push A → Pull A → Push B → Pull B.</div>`;
+  main.innerHTML=h;
+}
+function startDay(k){
+  const d=PROGRAM[k];
+  active={day:k,dayName:d.name,date:new Date().toISOString(),notes:"",
+    ex:d.ex.map(e=>{
+      const prev=lastExercise(k,e.n), sets=[];
+      for(let i=0;i<e.s;i++){const p=prev&&prev.sets&&prev.sets[i];sets.push({w:p?p.w:"",r:p?p.r:"",done:false});}
+      return {n:e.n,m:e.m,opt:!!e.opt,target:e.s,sets};
+    })};
+  saveDraft();
+  render();
+}
+function saveDraft(){ if(active){DB.draft=active;save();} }
+function resumeDraft(){ if(DB.draft){active=DB.draft;render();} }
+function discardDraft(){ if(confirm("Odbaciti započeti trening?")){DB.draft=null;active=null;save();render();} }
+function pauseDay(){ saveDraft(); active=null; TAB="train"; setNav(); main.scrollTop=0; render(); toast("Trening pauziran — nastavi kad hoćeš"); }
+function renderLog(){
+  hTitle.textContent=active.dayName; hSub.textContent=new Date(active.date).toLocaleDateString("sr-RS",{weekday:"long",day:"numeric",month:"long"});
+  let h=`<button class="backlink" onclick="pauseDay()">‹ Pauziraj (sačuvano)</button>`;
+  active.ex.forEach((e,ei)=>{
+    const prev=lastExercise(active.day,e.n); let lastTxt="";
+    if(prev&&prev.sets&&prev.sets.length){
+      const best=prev.sets.filter(s=>s.w).map(s=>`${s.w}kg×${s.r||"?"}`);
+      if(best.length) lastTxt=`<div class="last">Prošli put: ${best.join(" · ")}</div>`;
+    }
+    h+=`<div class="exwrap card">
+      <div class="exhead">
+        <div class="nm"><b>${esc(e.n)}${e.opt?' <span style="color:var(--mut);font-weight:500;font-size:12px">(opciono)</span>':''}</b><div class="mu">${esc(e.m)}</div></div>
+        <div class="tg">${e.target} serije</div></div>${lastTxt}`;
+    e.sets.forEach((s,si)=>{
+      h+=`<div class="setrow"><div class="no">${si+1}</div>
+        <div class="inp"><input inputmode="decimal" placeholder="kg" value="${esc(s.w)}" onchange="setVal(${ei},${si},'w',this.value)"><span>kg</span></div>
+        <div class="inp"><input inputmode="numeric" placeholder="pon" value="${esc(s.r)}" onchange="setVal(${ei},${si},'r',this.value)"><span>pon</span></div>
+        <button class="chk ${s.done?'done':''}" onclick="toggleDone(${ei},${si})">✓</button>
+        <button class="rm" onclick="rmSet(${ei},${si})">×</button></div>`;
+    });
+    h+=`<button class="addset" onclick="addSet(${ei})">+ dodaj seriju</button></div>`;
+  });
+  h+=`<button class="btn ok" onclick="finishDay()" style="margin-top:4px">Završi i sačuvaj trening</button>
+      <button class="btn ghost sm" onclick="pauseDay()" style="margin-top:9px">Pauziraj i nastavi kasnije</button>
+      <button class="btn danger sm" onclick="cancelDay()" style="margin-top:9px">Odbaci trening</button>`;
+  main.innerHTML=h;
+}
+function setVal(ei,si,f,v){active.ex[ei].sets[si][f]=v.trim();saveDraft();}
+function toggleDone(ei,si){const s=active.ex[ei].sets[si];s.done=!s.done;saveDraft();render();}
+function addSet(ei){const sets=active.ex[ei].sets;const l=sets[sets.length-1]||{w:"",r:""};sets.push({w:l.w,r:l.r,done:false});saveDraft();render();}
+function rmSet(ei,si){active.ex[ei].sets.splice(si,1);saveDraft();render();}
+function cancelDay(){if(confirm("Odustani od ovog treninga? Uneti podaci se neće sačuvati.")){DB.draft=null;active=null;save();render();}}
+function finishDay(){
+  const clean={day:active.day,dayName:active.dayName,date:active.date,notes:active.notes,
+    ex:active.ex.map(e=>({n:e.n,m:e.m,sets:e.sets.filter(s=>s.w!==""||s.r!=="").map(s=>({w:s.w,r:s.r}))})).filter(e=>e.sets.length)};
+  if(!clean.ex.length){toast("Nisi uneo nijednu seriju");return;}
+  DB.sessions.push(clean); DB.draft=null; save();
+  active=null; TAB="hist"; histSub="log"; setNav(); toast("Trening sačuvan ✓"); render();
+}
+
+/* ---------- HODANJE ---------- */
+function renderWalk(){
+  hTitle.textContent="Hodanje"; hSub.textContent="Što više — pomaže kod skidanja masti";
+  const wk=weekWalk();
+  let h=`<div class="info">Hodanje je tvoj glavni alat za trošenje masti i lako je na zglobove i srce. Cilj: nešto svaki dan, plus ~30 min posle treninga. Ova nedelja: <b>${wk.min} min</b> kroz ${wk.cnt} šetnji.</div>`;
+  h+=`<div class="card">
+    <h2>Dodaj šetnju</h2>
+    <div class="field"><label>Datum</label><input type="date" id="wDate" value="${todayISO()}"></div>
+    <div class="row2">
+      <div class="field"><label>Minuti</label><input type="number" id="wMin" inputmode="numeric" placeholder="npr. 30"></div>
+      <div class="field"><label>Nagib / incline (%)</label><input type="number" id="wInc" inputmode="decimal" placeholder="npr. 6"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label>Prosečan HR (bpm)</label><input type="number" id="wHr" inputmode="numeric" placeholder="npr. 120"></div>
+      <div class="field"><label>Koraci (opc.)</label><input type="number" id="wSteps" inputmode="numeric" placeholder="npr. 4000"></div>
+    </div>
+    <div class="field"><label>Kilometri (opc.)</label><input type="number" id="wKm" inputmode="decimal" placeholder="npr. 2.5"></div>
+    <button class="btn ok" onclick="addWalk()">Sačuvaj šetnju</button>
+  </div>`;
+  if(DB.walks.length){
+    h+=`<h2>Istorija hodanja</h2>`;
+    [...DB.walks].sort((a,b)=>b.date<a.date?-1:1).forEach(w=>{
+      const parts=[w.min+" min"]; if(w.inc)parts.push(w.inc+"% nagib"); if(w.hr)parts.push("⌀ "+w.hr+" bpm"); if(w.steps)parts.push(w.steps+" kor."); if(w.km)parts.push(w.km+" km");
+      h+=`<div class="hsess"><div class="hr">
+        <span class="dot" style="width:11px;height:11px;border-radius:50%;background:var(--walk)"></span>
+        <div class="d"><b>${fmtDay(w.date)}</b><div>${parts.join(" · ")}</div></div>
+        <button class="rm" onclick="delWalk('${w.id}')">×</button></div></div>`;
+    });
+  }else{
+    h+=`<div class="empty" style="padding:24px"><div class="big">🚶</div>Još nema šetnji.</div>`;
+  }
+  main.innerHTML=h;
+}
+function weekWalk(){
+  const now=Date.now(), wk=7*864e5; let min=0,cnt=0;
+  DB.walks.forEach(w=>{const t=new Date(w.date+"T12:00:00").getTime(); if(now-t<wk){min+=(+w.min||0);cnt++;}});
+  return {min,cnt};
+}
+function addWalk(){
+  const date=$("#wDate").value||todayISO();
+  const min=parseInt($("#wMin").value,10);
+  if(!min||min<=0){toast("Upiši minute");return;}
+  const inc=parseFloat($("#wInc").value)||"";
+  const hr=parseInt($("#wHr").value,10)||"";
+  const steps=parseInt($("#wSteps").value,10)||"";
+  const km=parseFloat($("#wKm").value)||"";
+  DB.walks.push({id:"w"+Date.now(),date,min,inc:inc||"",hr:hr||"",steps:steps||"",km:km||""});
+  save(); toast("Šetnja sačuvana ✓"); render();
+}
+function delWalk(id){DB.walks=DB.walks.filter(w=>w.id!==id);save();render();}
+
+/* ---------- RECEPTI ---------- */
+function renderRecipes(){
+  hTitle.textContent="Recepti"; hSub.textContent="Cilj: ~2200 kcal · visok protein · rekompozicija";
+  let h=`<div class="info">Za rekompoziciju (mišić + skidanje masti): dnevni cilj ~<b>2200 kcal</b>, protein ~<b>170–190 g</b>. Formula dana: doručak + ručak + večera (meal prep isto jelo) + po potrebi užina. Težine su sirove; makroi su približni, prilagodi porcije dok ne pogodiš cilj.</div>`;
+  h+=`<div class="seg">`+MEALS.map(m=>`<button class="${m===recFilter?'on':''}" onclick="recFilter='${m}';render()">${m}</button>`).join("")+`</div>`;
+  const list=RECIPES.filter(r=>recFilter==="Sve"||r.meal===recFilter);
+  list.forEach(r=>{
+    const fav=DB.fav.includes(r.id);
+    h+=`<div class="rec" id="rc${r.id}">
+      <div class="rh" onclick="document.getElementById('rc${r.id}').classList.toggle('open')">
+        <div class="rn"><b>${esc(r.name)}</b><div class="tag">${esc(r.meal)}${r.prep?' · meal prep':''}</div>
+          <div class="macros">
+            <span class="mb k">${r.kcal} kcal</span><span class="mb p">${r.p}g P</span>
+            <span class="mb c">${r.c}g UH</span><span class="mb f">${r.f}g M</span>
+          </div></div>
+        <button class="star" onclick="event.stopPropagation();toggleFav('${r.id}')">${fav?'★':'☆'}</button>
+      </div>
+      <div class="det">
+        <ul>${r.ing.map(i=>`<li>${esc(i[0])}<span>${esc(i[1])}</span></li>`).join("")}</ul>
+        <div class="st">${esc(r.st)}</div>
+      </div></div>`;
+  });
+  main.innerHTML=h;
+}
+function toggleFav(id){const i=DB.fav.indexOf(id); if(i<0)DB.fav.push(id);else DB.fav.splice(i,1); save(); render();}
+
+/* ---------- DNEVNIK ---------- */
+function renderHist(){
+  hTitle.textContent="Dnevnik"; hSub.textContent=DB.sessions.length+" treninga";
+  let h=`<div class="seg"><button class="on" onclick="histSub='log';render()">Istorija</button><button onclick="histSub='prog';render()">Napredak</button></div>`;
+  if(!DB.sessions.length){main.innerHTML=h+`<div class="empty"><div class="big">📖</div>Još nema treninga.<br>Pokreni prvi iz kartice „Trening".</div>`;return;}
+  for(let i=DB.sessions.length-1;i>=0;i--){
+    const s=DB.sessions[i], d=PROGRAM[s.day], col=d&&d.type==="push"?"var(--push)":"var(--pull)";
+    const tot=s.ex.reduce((a,e)=>a+e.sets.length,0);
+    h+=`<div class="hsess" id="hs${i}">
+      <div class="hr" onclick="document.getElementById('hs${i}').classList.toggle('open')">
+        <span class="dot" style="width:11px;height:11px;border-radius:50%;background:${col}"></span>
+        <div class="d"><b>${esc(s.dayName)}</b><div>${fmtDate(s.date)} · ${tot} serija</div></div>
+        <span class="arr" style="color:var(--mut);font-size:19px">›</span></div>
+      <div class="det">`;
+    s.ex.forEach(e=>{const ss=e.sets.map(x=>`${x.w||"?"}×${x.r||"?"}`).join(", ");h+=`<div class="exline"><b>${esc(e.n)}</b> <span class="s">— ${ss}</span></div>`;});
+    if(s.notes) h+=`<div class="note">„${esc(s.notes)}"</div>`;
+    h+=`<textarea placeholder="Beleška (osećaj, pumpa, bol…)" oninput="setNote(${i},this.value)" style="margin-top:10px">${esc(s.notes)}</textarea>
+      <button class="btn danger sm" style="margin-top:9px" onclick="delSession(${i})">Obriši trening</button></div></div>`;
+  }
+  main.innerHTML=h;
+}
+function setNote(i,v){DB.sessions[i].notes=v;save();}
+function delSession(i){if(confirm("Obrisati ovaj trening?")){DB.sessions.splice(i,1);save();render();}}
+function renderProg(){
+  hTitle.textContent="Dnevnik"; hSub.textContent="Najteža serija po vežbi kroz vreme";
+  let h=`<div class="seg"><button onclick="histSub='log';render()">Istorija</button><button class="on" onclick="histSub='prog';render()">Napredak</button></div>`;
+  const names=[...new Set(DB.sessions.flatMap(s=>s.ex.map(e=>e.n)))];
+  if(!names.length){main.innerHTML=h+`<div class="empty"><div class="big">📈</div>Nema podataka.<br>Sačuvaj par treninga.</div>`;return;}
+  if(!VIEW||!names.includes(VIEW)) VIEW=names[0];
+  h+=`<select onchange="VIEW=this.value;render()">`+names.map(n=>`<option ${n===VIEW?"selected":""}>${esc(n)}</option>`).join("")+`</select>`;
+  const pts=[];
+  DB.sessions.forEach(s=>{const e=s.ex.find(x=>x.n===VIEW); if(!e)return; const ws=e.sets.map(x=>parseFloat(x.w)).filter(x=>!isNaN(x)); if(ws.length)pts.push({date:s.date,w:Math.max(...ws)});});
+  if(!pts.length){main.innerHTML=h+`<div class="empty">Nema unetih kilaža za ovu vežbu.</div>`;return;}
+  const max=Math.max(...pts.map(p=>p.w)), min=Math.min(...pts.map(p=>p.w)), span=max-min||1;
+  h+=`<div class="card prog">`+pts.map(p=>{const pct=20+((p.w-min)/span)*80;return `<div class="pr"><div class="pd">${fmtDay(p.date)}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="pw">${p.w} kg</div></div>`;}).join("")+`</div>
+    <div class="muted" style="text-align:center">Najbolje: <b style="color:var(--txt)">${max} kg</b> · prvi unos: ${min} kg · ${pts.length} treninga</div>`;
+  main.innerHTML=h;
+}
+
+/* ---------- PODACI ---------- */
+function renderSettings(){
+  hTitle.textContent="Podaci"; hSub.textContent="Rezervna kopija i podešavanja";
+  const warn=MEM?`<div class="banner">⚠️ Čuvanje u pregledaču nije dostupno u ovom prikazu — podaci ostaju samo dok je stranica otvorena. Otvori app u Safariju i dodaj na Home Screen za trajno čuvanje.</div>`
+    :`<div class="banner">Podaci se čuvaju lokalno na ovom telefonu/pregledaču — nisu u oblaku. Ako obrišeš istoriju pregledača ili promeniš uređaj, nestaju. Redovno izvezi kopiju.</div>`;
+  main.innerHTML=warn+
+    `<div class="card">
+      <div class="kv"><span class="mut">Sačuvanih treninga</span><b>${DB.sessions.length}</b></div>
+      <div class="kv"><span class="mut">Zabeleženih šetnji</span><b>${DB.walks.length}</b></div>
+      <div class="kv"><span class="mut">Omiljenih recepata</span><b>${DB.fav.length}</b></div>
+      <div class="kv"><span class="mut">Čuvanje</span><b>${MEM?"privremeno":"lokalno ✓"}</b></div>
+    </div>
+    <button class="btn" onclick="exportData()">⬇︎ Izvezi kopiju (JSON)</button>
+    <div style="height:10px"></div>
+    <button class="btn ghost" onclick="$('#imp').click()">⬆︎ Uvezi kopiju</button>
+    <input type="file" id="imp" accept=".json,application/json" class="hid" onchange="importData(this)">
+    <div style="height:10px"></div>
+    <button class="btn danger" onclick="resetAll()">Obriši sve podatke</button>
+    <div class="muted" style="margin-top:16px;line-height:1.6">Progresivno opterećenje: svaki put probaj da dodaš bar jedno ponavljanje ili malo kilaže u odnosu na „Prošli put". Kad sve ciljne serije pređu gornju granicu ponavljanja — podigni kilažu.</div>`;
+}
+async function exportData(){
+  const json=JSON.stringify(DB,null,2), filename="trening-kopija-"+todayISO()+".json";
+  try{if(window.claude&&claude.use){const dl=await claude.use("downloads"); if(dl){await dl.save({filename,data:json});toast("Kopija sačuvana ✓");return;}}}catch(e){}
+  try{const blob=new Blob([json],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast("Kopija preuzeta");}catch(e){toast("Preuzimanje nije uspelo");}
+}
+function importData(inp){
+  const f=inp.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result); if(!d.sessions) throw 0;
+    if(confirm("Uvoz zamenjuje trenutne podatke. Nastaviti?")){DB=d;load_fix();save();toast("Uvezeno ✓");render();}
+  }catch(e){toast("Fajl nije ispravan");}}; r.readAsText(f); inp.value="";
+}
+function load_fix(){if(!DB.sessions)DB.sessions=[];if(!DB.walks)DB.walks=[];if(!DB.fav)DB.fav=[];}
+function resetAll(){if(confirm("Obrisati SVE podatke? Ovo se ne može poništiti."))if(confirm("Sigurno? Prvo izvezi kopiju ako nisi.")){DB={sessions:[],walks:[],fav:[]};save();toast("Obrisano");render();}}
+
+/* ---------- NAV ---------- */
+function setNav(){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===TAB));}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  if(active){ saveDraft(); active=null; }
+  TAB=b.dataset.tab; setNav(); main.scrollTop=0; render();
+});
+Object.assign(window,{startDay,cancelDay,finishDay,pauseDay,resumeDraft,discardDraft,setVal,toggleDone,addSet,rmSet,setNote,delSession,exportData,importData,resetAll,addWalk,delWalk,toggleFav,$});
+render();
+</script>
+</body>
+</html>
